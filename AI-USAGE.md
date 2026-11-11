@@ -16,13 +16,11 @@ The architecture proposal, the code (`src/`), the tests (`tests/`), and the firs
 * Ran the test suite: 30 of 30 passed on the first run, no test was changed or weakened.
 * Created the user-secrets (random values, not in the repository), the `InitialCreate` migration and the SQL Server LocalDB database, and generated `db/schema.sql`.
 * Ran the API and checked it manually (DEFECT-REPORT section D).
-* Changed the code: Kestrel size-limit margin, audit record for rate-limited (429) requests, and two new tests. All 32 tests pass.
+* Changed the code: Kestrel size-limit margin, audit record for rate-limited (429) requests, and two new tests. All 32 tests passed at that point.
 * Updated these documents.
-
-* Three read-only review agents (Claude Sonnet 5.5, run from Claude Code) reviewed the code for correctness, security and coverage of the assignment requirements. They changed no files. I checked each finding before acting; the fixes and the findings that were not fixed are in DEFECT-REPORT.md (section D2).
+* Three read-only review agents (Claude Sonnet 5.5, run from Claude Code) reviewed the code for correctness, security and coverage of the assignment requirements. They changed no files. I checked each finding before acting; the fixes and the findings that were not fixed are in DEFECT-REPORT.md (section D2). Fixes from that review: a trailing-newline `clientId` regex bug, the admin key length leak, and a corrupt-gzip 502 mapping. The suite now has 35 tests, all passing.
 
 ## What I did myself
-* Wrote and edited the architecture document.
 * I reviewed and edited the architecture document.
 * I decided to switch Claude Code from Opus 5.5 to Sonnet 5.5 to lower the cost.
 * I created the GitHub repository and I am responsible for the submitted solution.
