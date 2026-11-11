@@ -439,6 +439,25 @@ public class ProxyTests
         Assert.DoesNotContain("secret-123", dump);
     }
 
+    // ---------- found by the agent review (11/11/2026) ----------
+
+    [Theory]
+    [InlineData("customer.get\n")]
+    [InlineData("customer.get\r\n")]
+    [InlineData("customer.get\nX")]
+    public async Task ClientId_with_a_trailing_or_embedded_newline_is_rejected_as_malformed_and_not_audited_with_the_newline(string clientId)
+    {
+        using var f = NewFactory();
+        Seed.Standard(f);
+
+        var resp = await Http.Post(f.CreateClient(), new { clientId, json = new { urlId = "1" } });
+
+        Assert.Equal(HttpStatusCode.BadRequest, resp.StatusCode);                    // malformed, not "unknown operation"
+        Assert.Equal("InvalidRequest", await Http.ErrorCode(resp));
+        Assert.Empty(f.Upstream.Requests);
+        Assert.All(f.Audit.Items, l => Assert.DoesNotContain('\n', l.OperationKey));   // no log forging
+    }
+
     // ---------- open points fixed after the first build ----------
 
     /// <summary>Content with NO Content-Length (sent chunked), so only the streaming size check can catch it.</summary>

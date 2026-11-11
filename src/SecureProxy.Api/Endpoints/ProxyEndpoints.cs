@@ -15,7 +15,7 @@ public sealed record UpdateOperationRequest(bool IsActive, int MaxRequestBytes, 
 public static class ProxyEndpoints
 {
     private static readonly Regex CorrelationPattern =
-        new("^[A-Za-z0-9-]{8,64}$", RegexOptions.CultureInvariant, TimeSpan.FromMilliseconds(100));
+        new(@"^[A-Za-z0-9-]{8,64}\z", RegexOptions.CultureInvariant, TimeSpan.FromMilliseconds(100));
 
     /// <summary>Extra room Kestrel gets above the proxy's own body limit (see Program.cs).</summary>
     public const int KestrelMarginBytes = 16 * 1024;
@@ -84,7 +84,8 @@ public static class ProxyEndpoints
         var expected = cfg["Admin:ApiKey"];
         var supplied = ctx.Request.Headers["X-Admin-Key"].ToString();
         if (string.IsNullOrEmpty(expected) ||
-            !CryptographicOperations.FixedTimeEquals(Encoding.UTF8.GetBytes(supplied), Encoding.UTF8.GetBytes(expected)))
+            // Hash both sides first: FixedTimeEquals returns early when the lengths differ, which would leak the key length.
+            !CryptographicOperations.FixedTimeEquals(SHA256.HashData(Encoding.UTF8.GetBytes(supplied)), SHA256.HashData(Encoding.UTF8.GetBytes(expected))))
             return Results.Unauthorized();
 
         if (body.MaxRequestBytes is < 1 or > 10_485_760)

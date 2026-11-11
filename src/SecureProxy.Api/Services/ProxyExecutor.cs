@@ -28,7 +28,7 @@ public sealed class ProxyExecutor(
     };
 
     private static readonly Regex ClientIdPattern =
-        new(@"^[A-Za-z0-9._-]{1,100}$", RegexOptions.CultureInvariant, TimeSpan.FromMilliseconds(100));
+        new(@"^[A-Za-z0-9._-]{1,100}\z", RegexOptions.CultureInvariant, TimeSpan.FromMilliseconds(100));
 
     private sealed class Trace
     {
@@ -202,6 +202,11 @@ public sealed class ProxyExecutor(
             logger.LogWarning("Upstream connection failure. Destination={DestinationId} ErrorType={ErrorType}",
                 op.DestinationId, ex.InnerException?.GetType().Name ?? ex.GetType().Name);
             throw new ProxyRejectException(502, "UpstreamUnreachable", "The upstream service could not be reached.", "ProxyFailure");
+        }
+        catch (InvalidDataException)
+        {
+            // corrupt gzip/deflate body from the upstream (AutomaticDecompression): the upstream's fault, so 502 not 500
+            throw new ProxyRejectException(502, "UpstreamInvalidResponse", "The upstream response could not be read.", "ProxyFailure");
         }
         catch (IOException)
         {

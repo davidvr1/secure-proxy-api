@@ -51,6 +51,12 @@
 `ConfigurationChange` rows (entity type, key, UTC time, actor, human-readable summary of old→new values) are written in the **same transaction** as the change, so a conflicting (rolled-back) update leaves no history. Secrets are never part of the summary. Currently implemented for operation updates through the admin endpoint; destination changes would follow the same pattern.
 
 ## 7. Known limitations
+* No caller authentication on `/api/proxy/execute` (the `clientId` is an operation key, not a credential). A real deployment needs an API key, mTLS or JWT mapped to the operations each client may call.
+* The global concurrency limit is shared by all callers; one caller can fill it while an upstream is slow. Fix: per-IP or per-operation partitions.
+* AES-GCM payloads can be replayed against the same operation (AAD binds only the operation). Fix: timestamp in the plaintext plus a short validity window.
+* Request-body read failures (client abort, malformed chunked body) happen before the executor and are not audited.
+* The destination base URL is trusted configuration; no deny-list for loopback or private ranges.
+* See DEFECT-REPORT sections D2 and E for the full list.
 * Per-IP rate limiting sees the proxy's own address when the API runs behind a reverse proxy, unless forwarded-headers handling is configured.
 * No cache-stampede protection on a cold key.
 * Automated tests run on SQLite with the config cache disabled; the cache path, SQL Server collation and `rowversion` are not covered by automated tests.

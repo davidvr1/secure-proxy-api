@@ -17,8 +17,8 @@ public static class ParameterValidator
     private const int DefaultMaxStringLength = 256;
     private static readonly TimeSpan RegexTimeout = TimeSpan.FromMilliseconds(100);
 
-    private static readonly Regex SafeId = new("^[A-Za-z0-9_-]{1,64}$", RegexOptions.CultureInvariant, RegexTimeout);
-    private static readonly Regex SafeSegment = new("^[A-Za-z0-9._~-]{1,128}$", RegexOptions.CultureInvariant, RegexTimeout);
+    private static readonly Regex SafeId = new(@"^[A-Za-z0-9_-]{1,64}\z", RegexOptions.CultureInvariant, RegexTimeout);   // \z, not $: '$' would accept a trailing '\n'
+    private static readonly Regex SafeSegment = new(@"^[A-Za-z0-9._~-]{1,128}\z", RegexOptions.CultureInvariant, RegexTimeout);
 
     public static ValidatedParameters Validate(OperationConfig op, JsonElement payload)
     {
