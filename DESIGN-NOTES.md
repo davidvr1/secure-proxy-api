@@ -64,3 +64,12 @@
 * Admin API uses a shared secret header – a real deployment should use proper authN/Z.
 * Only the operation update path is exposed through the admin API; other configuration is managed in the database.
 * Responses are buffered up to the cap (see section 4).
+
+## 8. Planned: caller authentication (not implemented)
+The assignment text does not ask for caller authentication, and a real identity provider cannot be part of a setup that must run on a clean machine, so this is a design only. It is the biggest gap listed in section 7.
+1. **Token validation.** OAuth 2.0 client-credentials (service to service) with JWT bearer tokens from an identity provider, validated with `AddAuthentication().AddJwtBearer(...)` (issuer, audience, signature, expiry).
+2. **Authorization per operation.** Each token carries scopes or claims such as `proxy:customer.get`. After the envelope is parsed and before the operation is executed (step 2 of the pipeline), a policy checks that the requested `clientId` is among the operations the token allows. A failure returns 401 or 403 and the destination receives nothing.
+3. **Audit.** A new `CallerId` column in `RequestLog` holds the client identifier taken from the token (never the token itself).
+4. **Rate limiting** per authenticated client instead of per IP, which also removes the need for forwarded-headers handling when the API runs behind a reverse proxy.
+5. **Replay.** The token's `jti` and expiry, together with a timestamp inside the encrypted payload, would also narrow the replay gap described in section 7.
+Tests would need an authentication stub in `ProxyFactory`, and every rejection test would keep asserting that the fake destination received zero requests. In an enterprise setup an API gateway or mutual TLS in front of the proxy is a common alternative or addition.
