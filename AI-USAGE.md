@@ -19,6 +19,8 @@ The architecture proposal, the code (`src/`), the tests (`tests/`), and the firs
 * Changed the code: Kestrel size-limit margin, audit record for rate-limited (429) requests, and two new tests. All 32 tests pass.
 * Updated these documents.
 
+* Three read-only review agents (Claude Sonnet 5.5, run from Claude Code) reviewed the code for correctness, security and coverage of the assignment requirements. They changed no files. I checked each finding before acting; the fixes and the findings that were not fixed are in DEFECT-REPORT.md (section D2).
+
 ## What I did myself
 * Wrote and edited the architecture document.
 * I reviewed and edited the architecture document.
