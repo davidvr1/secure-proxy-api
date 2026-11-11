@@ -21,4 +21,6 @@ The architecture proposal, the code (`src/`), the tests (`tests/`), and the firs
 
 ## What I did myself
 * Wrote and edited the architecture document.
-* [DAVID: fill this in. Write only what you really did, for example: reviewed the code, ran the API in Visual Studio, ran the tests yourself, created the GitHub repository, edited the Word document. Do not list anything you did not do.]
+* I reviewed and edited the architecture document.
+* I decided to switch Claude Code from Opus 5.5 to Sonnet 5.5 to lower the cost.
+* I created the GitHub repository and I am responsible for the submitted solution.
