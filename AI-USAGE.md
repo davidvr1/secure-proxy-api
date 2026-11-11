@@ -18,7 +18,7 @@ The architecture proposal, the code (`src/`), the tests (`tests/`), and the firs
 * Ran the API and checked it manually (DEFECT-REPORT section D).
 * Changed the code: Kestrel size-limit margin, audit record for rate-limited (429) requests, and two new tests. All 32 tests passed at that point.
 * Updated these documents.
-* Three read-only review agents (Claude Sonnet 5.5, run from Claude Code) reviewed the code for correctness, security and coverage of the assignment requirements. They changed no files. I checked each finding before acting; the fixes and the findings that were not fixed are in DEFECT-REPORT.md (section D2). Fixes from that review: a trailing-newline `clientId` regex bug, the admin key length leak, and a corrupt-gzip 502 mapping. The suite now has 35 tests, all passing.
+* Three read-only review agents (Claude Sonnet 5.5, run from Claude Code) reviewed the code for correctness, security and coverage of the assignment requirements. They changed no files. I checked each finding before acting; the fixes and the findings that were not fixed are in DEFECT-REPORT.md (section D2). Fixes from that review: a trailing-newline `clientId` regex bug, the admin key length leak, and a corrupt-gzip 502 mapping. I also ran a live QA pass (59 checks against the running API) with Claude Code; it found one more defect (malformed JSON on the admin endpoint), which was fixed. The suite now has 36 tests, all passing.
 
 ## What I did myself
 * I reviewed and edited the architecture document.

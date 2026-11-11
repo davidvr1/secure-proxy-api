@@ -22,6 +22,9 @@ builder.WebHost.ConfigureKestrel(o =>
 
 builder.Services.AddDbContext<ProxyDbContext>(o => o.UseSqlServer(cfg.GetConnectionString("ProxyDb")));
 builder.Services.AddMemoryCache();
+// Binding errors (e.g. malformed JSON on the admin endpoint) throw in every environment, so they reach the exception
+// handler below and get the standard error body. (By default this only happens in Development.)
+builder.Services.Configure<Microsoft.AspNetCore.Routing.RouteHandlerOptions>(o => o.ThrowOnBadRequest = true);
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddSingleton<IOperationConfigProvider, CachedOperationConfigProvider>();
 builder.Services.AddSingleton<IKeySource, ConfigurationKeySource>();
@@ -81,6 +84,15 @@ var app = builder.Build();
 
 app.UseExceptionHandler(a => a.Run(async ctx =>
 {
+    // A request the framework itself could not read (malformed JSON, aborted or malformed body) is the caller's
+    // problem: keep its 4xx status and the standard error shape instead of a misleading 500.
+    var ex = ctx.Features.Get<Microsoft.AspNetCore.Diagnostics.IExceptionHandlerFeature>()?.Error;
+    if (ex is Microsoft.AspNetCore.Http.BadHttpRequestException bad && bad.StatusCode is >= 400 and < 500)
+    {
+        ctx.Response.StatusCode = bad.StatusCode;
+        await ctx.Response.WriteAsJsonAsync(new { error = new { code = "InvalidRequest", message = "The request could not be read." } });
+        return;
+    }
     ctx.Response.StatusCode = StatusCodes.Status500InternalServerError;
     await ctx.Response.WriteAsJsonAsync(new { error = new { code = "InternalError", message = "An unexpected error occurred." } });
 }));

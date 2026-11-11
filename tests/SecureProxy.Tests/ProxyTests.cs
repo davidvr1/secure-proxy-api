@@ -458,6 +458,23 @@ public class ProxyTests
         Assert.All(f.Audit.Items, l => Assert.DoesNotContain('\n', l.OperationKey));   // no log forging
     }
 
+    [Fact]
+    public async Task Admin_request_with_malformed_json_gets_400_not_500()
+    {
+        using var f = NewFactory();
+        Seed.Standard(f);
+        var req = new HttpRequestMessage(HttpMethod.Put, "/api/admin/operations/customer.get")
+        {
+            Content = new StringContent("{bad", Encoding.UTF8, "application/json")
+        };
+        req.Headers.Add("X-Admin-Key", ProxyFactory.AdminKey);
+
+        var resp = await f.CreateClient().SendAsync(req);
+
+        Assert.Equal(HttpStatusCode.BadRequest, resp.StatusCode);
+        Assert.Equal("InvalidRequest", await Http.ErrorCode(resp));
+    }
+
     // ---------- open points fixed after the first build ----------
 
     /// <summary>Content with NO Content-Length (sent chunked), so only the streaming size check can catch it.</summary>

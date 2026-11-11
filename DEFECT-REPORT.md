@@ -35,7 +35,7 @@ Observations (not defects):
 * The upstream used in this run was the public demo API from the seeder (`jsonplaceholder.typicode.com`).
 
 ## D2. Review by three read-only AI agents (11/11/2026)
-After the manual run I asked three separate AI agents (correctness, security, requirements traceability) to review the code without changing it. I checked their findings myself before acting. Fixed:
+After the manual run I asked three separate AI agents (correctness, security, requirements traceability) to review the code without changing it. I checked their findings myself before acting. Fixed (items 1-3 from the agents, item 4 from the live QA run):
 | # | Symptom | Cause | Fix | Covered by |
 |---|---|---|---|---|
 | 1 | `clientId` "customer.get
@@ -115,6 +115,8 @@ Observations (not defects):
 | 2 | The admin key comparison leaked the key length | `FixedTimeEquals` returns early when the lengths differ | Both sides are hashed with SHA-256 first | No dedicated test (the existing admin tests still pass) |
 | 3 | A corrupt gzip/deflate body from the upstream would give 500 instead of 502 | `InvalidDataException` was not mapped | Mapped to 502 `UpstreamInvalidResponse` | Not covered by an automated test: the test upstream bypasses the decompression handler. Reported by an agent, I did not reproduce it |
 
+| 4 | PUT on the admin endpoint with malformed JSON: 500 `InternalError` in Development (found by the live QA run); in other environments a 400 with an empty body, not the standard error shape | Binding errors only throw in Development by default, and the exception handler turned every exception into 500 | `RouteHandlerOptions.ThrowOnBadRequest = true` in all environments, and the exception handler keeps the 4xx status of a `BadHttpRequestException` with the standard `InvalidRequest` body | `Admin_request_with_malformed_json_gets_400_not_500` (failed before the fix: empty body), plus a manual check on the real server |
+
 Reported and checked, but NOT fixed (known limitations, also in DESIGN-NOTES section 7):
 * No caller authentication on `/api/proxy/execute`: any caller who can reach the API can use every non-encrypted operation. Out of scope for the assignment text; a real deployment needs an API key, mTLS or JWT mapped to allowed operations.
 * The global concurrency limit (100) is shared by all callers, so one caller can fill it while an upstream is slow. A per-IP or per-operation partition would fix it.
@@ -126,6 +128,9 @@ Reported and checked, but NOT fixed (known limitations, also in DESIGN-NOTES sec
 * The destination base URL is trusted: a loopback or private address would be accepted if someone put it in the database.
 * A missing destination row cannot happen (required foreign key, restricted delete), so there is no dedicated handling or test.
 Claimed by an agent and rejected after checking: audit retries reusing entities (the ids are Guids set in the constructor, so there is no identity-insert problem).
+
+## D3. Live QA run (11/11/2026, real server, Development, LocalDB)
+59 black-box checks against the running API (envelope, parameters, encrypted operation, methods, admin endpoint, response headers, size limit). 58 passed on the first run; the one failure is defect D2-4 above (now fixed and re-checked by hand). The run included the known limitation that the same encrypted payload can be replayed (it returned 201 twice). The rate limiter is covered by an automated test only, not by the live run. A PUT without a JSON content type on the admin endpoint returns 415 with an empty body (framework answer, not our error shape).
 
 ## E. Open points (not fixed)
 * Per-IP rate limit needs forwarded-headers handling behind a reverse proxy (otherwise all callers share one IP).
